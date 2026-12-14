@@ -195,23 +195,35 @@ Now you add a reusable transformation, then check how much you can trust the res
 
 ```sql
 SELECT
-    od."OrderID",
-    o."OrderDate",
-    o."ShippedDate",
-    c."CompanyName",
-    c."Country",
-    p."ProductName",
-    od."UnitPrice",
-    od."Quantity",
-    od."Discount",
-    od."UnitPrice" * od."Quantity" * (1 - od."Discount") AS "NetSales"
-FROM ${order_details} od
-JOIN ${orders} o ON o."OrderID" = od."OrderID"
-JOIN ${customers} c ON c."CustomerID" = o."CustomerID"
-JOIN ${products} p ON p."ProductID" = od."ProductID"
+    l.L_ORDERKEY                                  AS "OrderID",
+    l.L_LINENUMBER                                AS "LineNumber",
+    o.O_ORDERDATE                                 AS "OrderDate",
+    l.L_SHIPDATE                                  AS "ShippedDate",
+    c.C_NAME                                      AS "CompanyName",
+    cn.N_NAME                                     AS "Country",
+    cr.R_NAME                                     AS "Region",
+    p.P_NAME                                      AS "ProductName",
+    s.S_NAME                                      AS "SupplierName",
+    sn.N_NAME                                     AS "SupplierCountry",
+    ps.PS_SUPPLYCOST                              AS "SupplyCost",
+    l.L_QUANTITY                                  AS "Quantity",
+    l.L_EXTENDEDPRICE                             AS "ExtendedPrice",
+    l.L_DISCOUNT                                  AS "Discount",
+    l.L_EXTENDEDPRICE * (1 - l.L_DISCOUNT)        AS "NetSales"
+FROM ${lineitem} l
+JOIN ${orders}   o  ON o.O_ORDERKEY   = l.L_ORDERKEY
+JOIN ${customer} c  ON c.C_CUSTKEY    = o.O_CUSTKEY
+JOIN ${nation}   cn ON cn.N_NATIONKEY = c.C_NATIONKEY
+JOIN ${region}   cr ON cr.R_REGIONKEY = cn.N_REGIONKEY
+JOIN ${partsupp} ps ON ps.PS_PARTKEY  = l.L_PARTKEY
+                   AND ps.PS_SUPPKEY  = l.L_SUPPKEY
+JOIN ${part}     p  ON p.P_PARTKEY    = ps.PS_PARTKEY
+JOIN ${supplier} s  ON s.S_SUPPKEY    = ps.PS_SUPPKEY
+JOIN ${nation}   sn ON sn.N_NATIONKEY = s.S_NATIONKEY
 ```
+<!-- OPEN ITEM: confirm the landed dataset names and column case for the TPC-H tables, so the ${...} placeholders and the column names resolve -->
 
-3. Set `OrderID` and `ProductName` as the key, then save.
+3. Set `OrderID` and `LineNumber` as the key, then save.
 
 4. Click **Prepare**, then **Run**. When the run completes, click **Project** to return to the canvas.
 <!-- SCREENSHOT: Transform run (assets/transform-run.png) -->
