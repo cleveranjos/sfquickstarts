@@ -94,35 +94,19 @@ SHOW GRANTS TO ROLE <your_role>;
 
 *About 5 minutes.*
 
+Your instructor has already created both connections for you in your lab space: a MySQL source connection to the sales database, and a Snowflake target connection that signs in with your key-pair service user. In this section you only check that they are there. If you want to create the connections yourself, for example on your own trial tenant, follow [Appendix: Create the Connections](#appendix-create-the-connections).
+
 1. Log in to your Qlik Cloud tenant. If you are in the Analytics home page, open the launcher menu (the grid icon) and select **Data Integration** > **Home**.
+
    ![Qlik Talend Data Integration home](assets/qlik-di-home.png)
 
-2. Select **Connections**, then **Create new** > **Connection**. Choose the data space your instructor assigned to you, or create one named `VHOL_<your initials>`.
+2. Select **Connections** in the left menu. Use the **Spaces** filter to show the data space your instructor assigned to you.
 <!-- OPEN ITEM: confirm space naming convention used by the lab platform -->
-   ![Create connection dialog with the space picker](assets/create-connection.png)
 
-3. Create the **source** connection:
-   - Connector: **MySQL**
-   - Server, port, database: from your instructor
-   - Name: `VHOL_MySQL_Source`
-   - Click **Test connection**, then **Create**.
-<!-- OPEN ITEM: confirm connector and whether a Qlik-managed gateway is used (no attendee VM) -->
+3. Check that the list shows a **MySQL** connection and a **Snowflake Target** connection, then continue to the next section.
 
-4. Create the **target** connection:
-   - Connector: **Snowflake**
-   - Server: `<account_identifier>.snowflakecomputing.com`
-   - Authentication: **Key pair**
-   - User: the service user from your instructor
-   - Private key: upload the `.p8` file from your instructor
-   - Warehouse: the warehouse from your instructor
-   - Database: the database from your instructor
-   - Role: the role from your instructor
-   - Name: `VHOL_Snowflake_Target`
-   - Click **Test connection**, then **Create**.
-<!-- SCREENSHOT: Snowflake connection (assets/snowflake-connection.png) -->
-<!-- OPEN ITEM: verify exact field labels in the current Qlik Talend Cloud Snowflake target dialog, including the key pair option -->
-
-> **TIP:** Your instructor may have pre-created both connections in your space. If so, check that they appear under **Connections** with your space selected, and continue to the next section.
+   ![Connections list with the MySQL and Snowflake Target connections](assets/connections-list.png)
+<!-- OPEN ITEM: the screenshot shows the tenant's current names (Snowflake_Target, MySQL); align them with VHOL_MySQL_Source and VHOL_Snowflake_Target, or retake the screenshot -->
 
 <!-- ------------------------ -->
 ## Land Data into Snowflake with Qlik Talend Cloud (CDC)
@@ -383,3 +367,56 @@ You built one governed path from an operational database to an AI conversation a
 - [Onboarding data to a data warehouse (Qlik Talend Cloud)](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Onboarding/Onboarding-data.htm)
 - [Snowflake target connection for Qlik Talend Cloud](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/TargetConnections/snowflake-target.htm)
 - [Qlik-PE snowflake-examples on GitHub](https://github.com/Qlik-PE/snowflake-examples)
+
+<!-- ------------------------ -->
+## Appendix: Create the Connections
+
+Use this appendix only if your instructor did not create the connections for you, or if you run the lab on your own tenant. These steps are based on the Qlik Cloud Help pages for [spaces and connections](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Introduction/Settingup-spaces-connections.htm), the [MySQL source connector](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/SourcesConnections/MySQL/MySQL-source.htm), and the [Snowflake target connector](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/TargetConnections/snowflake-target.htm). Check them for the full list of options.
+
+### Choose or Create a Data Space
+
+Data spaces hold your pipeline projects and connections. Every tenant has a shared space named `Default_Data_Space`. To keep your lab work separate, create your own space from the **Create data space** tile on **Data Integration** > **Home** and name it `VHOL_<your initials>`. You need to be a tenant admin, a data admin, or have the space creator role. See [Managing spaces](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/DataSpaces/manage-data-space.htm) for details.
+
+### Create the MySQL Source Connection
+
+Before you start, the source database must be ready for CDC: binary logging turned on with `binlog_format=row` and `binlog_row_image=full`, and a database user with the permissions Qlik needs. See the [MySQL source prerequisites](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/SourcesConnections/MySQL/prereq-mysql-source.htm). The lab's sales database is already set up this way.
+
+1. Go to **Connections** and click **Create new** > **Connection**.
+2. Under **Add connection to space**, select your lab space.
+
+   ![Create connection dialog with the space picker](assets/create-connection.png)
+
+3. Search for `MySQL` and select the **MySQL** connector whose type is **Source**.
+4. Fill in the form:
+   - **Data gateway:** **None**, unless the database is reachable only through a Data Movement gateway.
+   - **Cloud provider:** **None** for a self-managed database, or **Amazon Aurora**, **Amazon RDS**, **Google Cloud** or **Microsoft Azure** for a managed one.
+   - **Server** and **Port:** from your instructor. The default port is `3306`.
+   - **User name** and **Password:** the read-only database user from your instructor.
+   - **Name:** `VHOL_MySQL_Source`
+5. Click **Test connection**, then **Create**.
+
+   ![MySQL source connection form](assets/mysql-connection.png)
+<!-- OPEN ITEM: confirm connector and whether a Qlik-managed gateway is used (no attendee VM) -->
+
+### Create the Snowflake Target Connection
+
+Before you start, the Snowflake user must be set up for key-pair authentication, and its role needs `USAGE` and `CREATE SCHEMA` on your database so Qlik can create the landing, storage, and transform schemas.
+
+1. Go to **Connections** and click **Create new** > **Connection**, then select your lab space.
+2. Search for `Snowflake` and select the **Snowflake** target connector.
+3. Fill in the form:
+   - **Data gateway:** **None**. Choose a Data Movement gateway only if Snowflake is reachable only through Private Link.
+   - **Server:** `<account_identifier>.snowflakecomputing.com`
+   - **Port:** `443`
+   - **Authentication Mechanism:** **Key Pair**
+   - **User:** the service user from your instructor
+   - **Private Key File:** click **Browse** and select the `.p8` file from your instructor
+   - **Private Key File Password:** leave empty unless the key is encrypted
+   - **Default Warehouse:** the warehouse from your instructor
+   - **Database name:** click **Load databases** and select your database, or select **Enter database name manually** and type it
+   - **Additional connection properties:** add `role` with the role from your instructor under both **ODBC properties** and **JDBC properties**. The form has no separate role field.
+   - **Name:** `VHOL_Snowflake_Target`
+4. Click **Test connection**, then **Create**.
+
+   ![Snowflake target connection form with key-pair authentication](assets/snowflake-connection.png)
+<!-- OPEN ITEM: confirm the role property name and value format under ODBC and JDBC properties -->
