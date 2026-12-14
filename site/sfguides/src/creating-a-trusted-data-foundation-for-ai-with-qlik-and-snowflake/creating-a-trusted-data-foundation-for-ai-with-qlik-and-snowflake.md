@@ -115,7 +115,7 @@ Your instructor has already created both connections for you in your lab space: 
 
 In this step you create a pipeline project. Onboarding a source creates two tasks. The Landing task copies the full load and then keeps streaming changes from the source logs. The Storage task applies those changes to read-optimized tables and views in Snowflake, using SQL that Qlik pushes down to your warehouse.
 
-1. Go to **Data Integration** > **Pipeline projects** and click **Create new** > **Project**.
+1. Go to **Data Integration** > **Pipeline projects** and click **Create new** > **Pipeline project**.
 
 2. Fill in the project settings:
    - Name: `VHOL_Sales_<your initials>`
@@ -125,18 +125,25 @@ In this step you create a pipeline project. Onboarding a source creates two task
    - Click **Create**.
 <!-- SCREENSHOT: Create project (assets/create-project.png) -->
 
-3. In the project, click **Create** > **Onboard data**. Select `VHOL_MySQL_Source` and click **Next**.
+3. In the project, click **Create** > **Onboard data**. The onboarding wizard opens.
 
-4. Select the `sales` schema and all 6 tables, then click **Next**.
+4. On the **Name and Description** page, keep the default task name (or enter your own) and click **Next**.
+
+5. On the **Source connection** page, select `VHOL_MySQL_Source` and click **Next**.
+
+6. On the **Select data to load** page, select the `sales` schema and all 6 tables, then click **Next**.
 <!-- OPEN ITEM: list the six table names from the final source -->
 
-5. For the update method, select **Change data capture (CDC)**. Keep the other defaults and finish the wizard.
-<!-- OPEN ITEM: verify exact wizard label for CDC vs "Reload and compare" in the current release -->
+7. On the **Settings** page, select **Change data capture (CDC)** as the update method.
 
-6. On the project canvas, open the menu on the Landing task and click **Prepare**. When it finishes, click **Run**.
+8. Keep the defaults on the remaining pages, and click **Finish** on the last page. Qlik creates the Landing task and the Storage task.
+<!-- OPEN ITEM: confirm which pages appear after Settings for the lab connections (Loading method, History, Replication scheduler, Preview) and whether any default needs changing -->
+<!-- SCREENSHOT: Onboard data wizard (assets/onboard-data-wizard.png) -->
+
+9. On the project canvas, open the menu on the Landing task and click **Prepare**. When it finishes, click **Run**.
 <!-- SCREENSHOT: Run landing (assets/run-landing.png) -->
 
-7. Open the menu on the Storage task, click **Prepare**, then **Run**.
+10. Open the menu on the Storage task, click **Prepare**, then **Run**.
 
 ### Monitor the Full Load and the Changes
 
