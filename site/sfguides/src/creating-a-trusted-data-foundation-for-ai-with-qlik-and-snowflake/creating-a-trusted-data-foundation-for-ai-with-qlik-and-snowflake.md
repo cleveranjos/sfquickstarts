@@ -1,7 +1,7 @@
 author: Clever Anjos
 id: creating-a-trusted-data-foundation-for-ai-with-qlik-and-snowflake
 language: en
-summary: Build a trusted data foundation for AI on Snowflake. Replicate data with Qlik Talend Cloud CDC, transform and score it in Snowflake, package it as a data product, and query it from Snowflake CoWork through the Qlik MCP server, which also builds a Qlik dashboard.
+summary: Build a trusted data foundation for AI on Snowflake. Replicate data with Qlik Talend Cloud CDC, transform it in Snowflake, package and score it as a data product, and query it from Snowflake CoWork through the Qlik MCP server, which also builds a Qlik dashboard.
 categories: snowflake-site:taxonomy/solution-center/certification/quickstart, snowflake-site:taxonomy/solution-center/certification/partner-solution, snowflake-site:taxonomy/product/data-engineering, snowflake-site:taxonomy/product/ai, snowflake-site:taxonomy/product/analytics
 environments: web
 status: Published
@@ -24,10 +24,10 @@ The numbers in the diagram match the lab sections:
 
 1. **Connect.** Qlik Talend Cloud connects to the MySQL sales source and to your Snowflake database with a key-pair service user.
 2. **Land with CDC and monitor.** The Landing task copies the full load and then streams changes. The Storage task applies them to current and history views in Snowflake. You follow both in the task monitor.
-3. **Transform and score.** A SQL transform builds `ORDER_LINES` in Snowflake, and Qlik computes its Trust Score.
-4. **Package a data product.** You group `ORDER_LINES` into the VHOL Sales data product with documentation and a key contact.
+3. **Transform.** A SQL transformation builds `ORDER_LINES` in Snowflake.
+4. **Package and score a data product.** You group `ORDER_LINES` into the `VHOL Sales <your initials>` data product with documentation and a key contact, and Qlik computes its Trust Score.
 5. **Ask in CoWork.** A Cortex Agent in Snowflake CoWork calls the Qlik MCP server over OAuth to read the data product, its Trust Score, freshness, and lineage.
-6. **Build a dashboard from CoWork.** You ask the agent to create a Qlik Sense app on `ORDER_LINES`, and it builds the master measures, sheet, and charts through the Qlik MCP server.
+6. **Build a dashboard from CoWork.** You ask the agent to create a Qlik analytics app on `ORDER_LINES`, and it builds the master measures, sheet, and charts through the Qlik MCP server.
 
 Every Qlik task generates SQL that runs in your Snowflake warehouse, so the data stays in Snowflake. The dashed box marks what the instructor pre-creates for you.
 
@@ -38,7 +38,6 @@ Every Qlik task generates SQL that runs in your Snowflake warehouse, so the data
 ### What You'll Need During the Lab
 Your instructor provides these at the start of the workshop:
 - Snowflake account identifier, your Snowsight login, and your role and warehouse names.
-- The Snowflake service user name and its private key file (`.p8`) for the Qlik connection.
 - Your Snowflake database name.
 - The source database connection details (a cloud MySQL sales database with sample orders data).
 - Your Qlik Cloud tenant URL and login, for example `https://your-tenant.us.qlikcloud.com`.
@@ -58,9 +57,9 @@ Your instructor provides these at the start of the workshop:
 ### What You'll Build
 - A running Qlik Talend Cloud pipeline that keeps Snowflake tables in sync with a source database.
 - A scored `ORDER_LINES` dataset in Snowflake.
-- A VHOL Sales data product built on the transformation layer, with documentation and a key contact.
+- A `VHOL Sales <your initials>` data product built on the transformation layer, with documentation, a key contact, and a Trust Score.
 - A conversation in Snowflake CoWork that reads the data product, its Trust Score, freshness, and lineage through the Qlik MCP server.
-- A VHOL Sales Dashboard Qlik Sense app with master measures, KPIs, charts, and filters, built by the agent from one prompt.
+- A `VHOL Sales Dashboard <your initials>` Qlik analytics app with master measures, KPIs, charts, and filters, built by the agent from one prompt.
 
 <!-- ------------------------ -->
 ## Check Your Snowflake Environment
@@ -95,7 +94,7 @@ SHOW GRANTS TO ROLE <your_role>;
 
 Your instructor has already created both connections for you in your lab space: a MySQL source connection to the sales database, and a Snowflake target connection that signs in with your key-pair service user. In this section you only check that they are there. If you want to create the connections yourself, for example on your own trial tenant, follow [Appendix: Create the Connections](#appendix-create-the-connections).
 
-1. Log in to your Qlik Cloud tenant. If you are in the Analytics home page, open the launcher menu (the grid icon) and select **Data Integration** > **Home**.
+1. Log in to your Qlik Cloud tenant. If you are on the Analytics home page, open the launcher menu (the grid icon) and select **Data Integration** > **Home**.
 
    ![Qlik Talend Data Integration home](assets/qlik-di-home.png)
 
@@ -121,7 +120,8 @@ In this step you create a pipeline project. Onboarding a source creates two task
    - Use case: **Data pipeline**
    - Data platform: **Snowflake**, connection `Snowflake_Target`
    - Click **Create**.
-![New project dialog with Snowflake as the data platform](assets/create-project.png)
+
+   ![New project dialog with Snowflake as the data platform](assets/create-project.png)
 
 3. In the project, click **Create** > **Onboard data**. The onboarding wizard opens.
 
@@ -134,17 +134,20 @@ In this step you create a pipeline project. Onboarding a source creates two task
    > **TIP:** If the `MySQL` connection is not listed, open the **Spaces** filter and unselect any space that is checked. The list then shows the connections from all spaces you can access.
 
 6. On the **Select datasets** page, select the `QTC_SRC` schema and keep **Tables (CDC supported)** checked. Click **Search**, select all 6 tables (`CUSTOMER`, `LINEITEM`, `NATION`, `ORDERS`, `PART` and `SUPPLIER`), click **Add selected datasets**, then click **Next**.
-![Select datasets page with the six tables selected](assets/onboard-data-wizard.png)
+
+   ![Select datasets page with the six tables selected](assets/onboard-data-wizard.png)
 
 7. On the **Settings** page, select **Change data capture (CDC)** as the update method, then click **Next**.
-![Settings page with Change data capture selected](assets/onboard-settings-cdc.png)
+
+   ![Settings page with Change data capture selected](assets/onboard-settings-cdc.png)
 
 8. Keep the defaults, review the pipeline on the **Summary** page, and click **Create**. Qlik creates the Landing task and the Storage task.
 
-9. On the project canvas, open the menu on the Landing task and click **Prepare**. Preparing a task gets it ready to run. Qlik checks that the design is valid, creates or alters the physical tables and views in Snowflake to match it, generates the SQL code for the task, and creates or updates the catalog entries for its output datasets. See [Storing datasets](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Storage/generating-datasets.htm) in the Qlik Help for the full list. Follow the progress under **Preparation progress** at the bottom of the screen. When the status shows **Prepared**, click **Run**.
-![Landing task ready to run](assets/run-landing.png)
+9. On the project canvas, click **...** on the Landing task and click **Prepare**. Preparing a task gets it ready to run. Qlik checks that the design is valid, creates or alters the physical tables and views in Snowflake to match it, generates the SQL code for the task, and creates or updates the catalog entries for its output datasets. See [Storing datasets](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Storage/generating-datasets.htm) in the Qlik Help for the full list. Follow the progress under **Preparation progress** at the bottom of the screen. When the status shows **Prepared**, click **Run**.
 
-10. Open the menu on the Storage task, click **Prepare**, then **Run** once it shows **Prepared**.
+   ![Landing task ready to run](assets/run-landing.png)
+
+10. Click **...** on the Storage task, click **Prepare**, then **Run** once it shows **Prepared**.
 
 ### Monitor the Full Load and the Changes
 
@@ -184,9 +187,9 @@ SHOW SCHEMAS IN DATABASE <your_database>;
 <!-- ------------------------ -->
 ## Transform the Data
 
-*About 7 minutes.*
+*About 5 minutes.*
 
-Now you add a reusable transformation, then check how much you can trust the result. Qlik generates the SQL and runs it in Snowflake, so the data never leaves your warehouse.
+Now you add a reusable transformation that joins the source tables into one dataset. Qlik generates the SQL and runs it in Snowflake, so the data never leaves your warehouse.
 
 A Transform task gives you three ways to define a transformation. You can combine them in the same task:
 
@@ -242,34 +245,36 @@ LEFT JOIN ${NATION}   sn ON sn.N_NATIONKEY = s.S_NATIONKEY
 
 > **IMPORTANT:** Snowflake converts unquoted names to upper case. The columns here are upper case, so you can write them without quotes in your own SQL against these tables.
 
-3. Click **Run query** to check the SQL. A valid query shows **Valid SQL transformation** at the top of the editor. If you see an error, check that all six source datasets are selected.
+3. Click **Run query** to check the SQL. A valid query shows **Valid SQL transformation** at the top of the editor. In the results, check that the `NET_SALES` column is there, because the dashboard at the end of the lab depends on it. If you see an error, check that all six source datasets are selected.
 
    ![SQL editor with the Run query button](assets/transform-run-query.png)
 
-4. Open the **Metadata** tab, set `O_ORDERKEY` and `L_LINENUMBER` as the key (or use **Suggest without validation**), then click **Save and close**.
+4. Open the **Metadata** tab, set `O_ORDERKEY` and `L_LINENUMBER` as the key, then click **Suggest and validate keys** to confirm they are unique and not null. Snowflake does not enforce primary keys, so this check is the only guard against duplicate rows. Click **Save and close**.
+
    ![Metadata tab with the two key columns selected](assets/transform-keys.png)
 
 5. Open the task **Settings** and choose **Materialized (Tables and Views)**. Make sure **Publish to catalog** is checked, then click **OK**.
+
    ![Transform settings with materialization and catalog publishing](assets/transform-settings.png)
 
-   - **Materialized (Tables and Views)** means the Transform task creates physical tables and fills them each time the task runs. The other choice, **Non-materialized (Views only)**, creates plain views that run the transformation on the fly and leaves nothing to run. This setting belongs to the Qlik task and is not the same thing as a Snowflake materialized view, which Snowflake refreshes in the background. Here Qlik writes the tables and reloads them. See [Transforming data](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Transformation/Transformations.htm).
-   - **Publish to catalog** publishes the output dataset to the Qlik catalog the next time you prepare the task. Keep it checked: the data product, the Trust Score and the quality rules you add later all work on catalog datasets, so an unpublished `ORDER_LINES` would not show up there. See [Data pipeline project settings](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Introduction/Data-project-settings.htm).
+   - **Materialized (Tables and Views)** means the Transform task creates physical tables and fills them each time the task runs. The other choice, **Non-materialized (Views only)**, creates views only, so the task has no data to load. This setting belongs to the Qlik task and is not the same thing as a Snowflake materialized view, which Snowflake refreshes in the background. Here Qlik writes the tables and reloads them. See [Transforming data](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Transformation/Transformations.htm).
+   - **Publish to catalog** publishes the output dataset to the Qlik catalog the next time you prepare the task. Keep it checked: the data product and the Trust Score both work on catalog datasets, so an unpublished `ORDER_LINES` would not show up there. See [Data pipeline project settings](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Introduction/Data-project-settings.htm).
 
 6. Click **Prepare**, then **Run**. When the run completes, click **Project** to return to the canvas.
-   ![Transform task ready to prepare](assets/transform-run.png)
 
+   ![Transform task ready to prepare](assets/transform-run.png)
 
 <!-- ------------------------ -->
 ## Package the Data as a Data Product
 
-*About 4 minutes.*
+*About 6 minutes.*
 
 A data product groups trusted datasets from the same domain and packages them with documentation, so other people and AI agents can find and use them. In this section you build one on top of the transformation layer.
 
 1. From the launcher menu, select **Data products**, then click **Create new**. The **New data product** dialog opens.
 
 2. Fill in the dialog:
-   - Name: `Sales <your initials>`
+   - Name: `VHOL Sales <your initials>`
    - Space: your lab space
    - Description: `Order lines with net sales, kept in sync from the sales database by CDC.`
    - Tags: `vhol`, `sales`
@@ -313,11 +318,15 @@ Validity and Completeness are always on. A tenant admin can turn the other dimen
 
 The score is computed from a sample of the data. With pushdown in Snowflake, Qlik takes a random sample and runs the work in your warehouse. See [Qlik Trust Score](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Marketplace/Qlik-Trust-score.htm) and [Assessing data quality](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Marketplace/Data-quality-and-data-discovery.htm).
 
+### Explore the Trust Score
+
+Back on the data product, look at where the score comes from.
+
 6. In the dataset list, click **...** next to `ORDER_LINES` and select **Qlik Trust Score™ history**. Each event shows when the score changed, what caused it and which dimensions moved.
 
 7. Open the **Data quality** tab. It breaks the data product score down by dimension and shows which datasets raised or lowered it.
 
-8. Improve the score: go back to the `ORDER_LINES` dataset and add a description and tags to a few fields, such as `NET_SALES` and `CUSTOMER_NATION`. Click **Refresh** on the dataset **Overview**. Discoverability goes up, and the change shows in the history.
+8. (Optional) Improve the score: go back to the `ORDER_LINES` dataset and add a description and tags to a few fields, such as `NET_SALES` and `CUSTOMER_NATION`. Click **Refresh** on the dataset **Overview**. Discoverability goes up, and the change shows in the history. If you skip this step, Discoverability stays low, as in the CoWork screenshot in the next section.
 <!-- OPEN ITEM: confirm the UI path for editing field descriptions and tags on a catalog dataset. -->
 
 This is the score the agent reads with `qlik_get_dataset_trust_score` in the next section.
@@ -354,7 +363,7 @@ Your instructor has already prepared both sides of the connection, so there is n
 
    ![Qlik Cloud Authorize app page with the data sharing notice and the Approve button](assets/qlik-mcp-authorize.png)
 
-> **IMPORTANT:** When you click **Approve**, Qlik Cloud shares the content you can access with the AI system that called it. Use only the lab data.
+   > **IMPORTANT:** When you click **Approve**, Qlik Cloud shares the content you can access with the AI system that called it. Use only the lab data.
 
 5. Back on **MCP Connectors**, the button next to the Qlik MCP server now shows **Disconnect**. That means you are connected.
 
@@ -369,7 +378,7 @@ Click **New chat**. Click **+** in the prompt box and select the agent your inst
 
 | Prompt | Qlik MCP tools you should see |
 |---|---|
-| Find my Sales data product. What datasets does it contain? | `qlik_search`, `qlik_get_data_product` |
+| Find my VHOL Sales <your initials> data product. What datasets does it contain? | `qlik_search`, `qlik_get_data_product` |
 | How should I use this data, and who is the contact? | `qlik_get_data_product_documentation` |
 | What columns does ORDER_LINES have? | `qlik_get_dataset_schema` |
 | Can I trust this data? | `qlik_get_dataset_trust_score` |
@@ -379,7 +388,7 @@ Click **New chat**. Click **+** in the prompt box and select the agent your inst
 
 ![CoWork answer that breaks down the Trust Score of ORDER_LINES by dimension](assets/cowork-answer.png)
 
-The agent can explain the score dimension by dimension. For example, Discoverability is low until the dataset and its fields have descriptions and tags. Compare the Trust Score and the documentation the agent reports with what you saw in the data product. They match, because the agent reads the same governed metadata you just created.
+The agent can explain the score dimension by dimension. In this example Discoverability is 0 because the optional step 8 was skipped. If you added field descriptions and tags, your score is higher. Compare the Trust Score and the documentation the agent reports with what you saw in the data product. They match, because the agent reads the same governed metadata you just created.
 
 > **TIP:** New Qlik MCP tools appear in a client only after you re-authenticate. If a tool is missing, disconnect and reconnect the Qlik MCP connector in CoWork.
 
@@ -390,11 +399,11 @@ The agent can explain the score dimension by dimension. For example, Discoverabi
 
 So far the agent has read from Qlik. The Qlik MCP server also has tools that build analytics content, so in this last step you ask the agent to create a Qlik dashboard on `ORDER_LINES` for you. The agent creates the app, loads the data, defines governed master measures, and lays out the sheet, all with your Qlik permissions.
 
-1. In the same CoWork chat with `QLIK_SALES_AGENT`, paste this prompt. Replace `<your initials>` and `<your space>` first.
+1. In the same CoWork chat with `QLIK_SALES_AGENT`, paste this prompt. Replace `<your initials>` first, in both places.
 
 ```text
-Create a Qlik analytics app called "Sales Dashboard" in my space.
-Load the ORDER_LINES dataset from my Sales data product.
+Create a Qlik analytics app called "VHOL Sales Dashboard <your initials>" in my personal space.
+Load the ORDER_LINES dataset from my VHOL Sales <your initials> data product.
 Create master measures Net Sales = Sum(NET_SALES) and Orders = Count(DISTINCT O_ORDERKEY).
 Then add a sheet called "Sales Overview" with:
 - KPIs for Net Sales and Orders
@@ -414,7 +423,7 @@ When you are done, give me the link to the app.
 | Defines the governed KPIs | `qlik_create_measure` |
 | Creates the sheet and adds the visualizations | `qlik_create_sheet`, `qlik_add_chart`, `qlik_add_filter` |
 
-   Between tool calls the agent writes short notes on what it is doing, such as looking up the analytics connection that the load script needs. If something is unclear, it stops and asks you to choose, for example which space to create the app in. Answer and click **Submit**. A data space may not accept apps, so pick your **Personal** space if it asks.
+   Between tool calls the agent writes short notes on what it is doing, such as looking up the analytics connection that the load script needs. If something is unclear, it stops and asks you to choose. Answer and click **Submit**. The prompt asks for your personal space because a data space may not accept apps.
 
    ![CoWork tool trace while the agent builds the app](assets/cowork-builds-dashboard.png)
 <!-- OPEN ITEM: confirm that qlik_get_dataset_script returns a working Snowflake load statement for a Transform task dataset, and which data connection the app uses (the pipeline's Snowflake connection or a separate analytics connection) -->
@@ -425,13 +434,13 @@ When you are done, give me the link to the app.
 
    ![Sales Overview sheet filtered on GERMANY, with the Net Sales and Orders KPIs, the bar chart and the top 10 parts table](assets/dashboard-built-by-agent.png)
 
-5. Back in CoWork, ask: `What are Net Sales for GERMANY in my Sales Dashboard?` The agent reads the answer from the master measure it just created, so it matches the KPI on the sheet.
+5. Back in CoWork, ask: `What are Net Sales for GERMANY in my VHOL Sales Dashboard <your initials>?` The agent reads the answer from the master measure it just created, so it matches the KPI on the sheet.
 
 > **TIP:** If the agent skips a chart or picks a different layout, ask it to fix it in plain English, for example `Sort the bar chart by Net Sales, highest first`. Each request is a new set of MCP tool calls against the same app.
 
 > **IMPORTANT:** Creating an app needs permission to create content in your space. In the workshop tenant your role already allows this.
 
-> **TIP:** If the agent says `ORDER_LINES` has no `NET_SALES` column, the Transform task was prepared before the column was added to the SQL. Don't let it fall back to `L_EXTENDEDPRICE`, which is the price before discount. Fix the SQL transformation, then prepare and run the task again.
+> **TIP:** If the agent says `ORDER_LINES` has no `NET_SALES` column, the Transform task was prepared before the column was added to the SQL. Don't let it fall back to `L_EXTENDEDPRICE`, which is the price before discount. Fix the SQL transformation (see step 3 of [Transform the Data](#transform-the-data)), then prepare and run the task again.
 
 <!-- ------------------------ -->
 ## Conclusion and Resources
