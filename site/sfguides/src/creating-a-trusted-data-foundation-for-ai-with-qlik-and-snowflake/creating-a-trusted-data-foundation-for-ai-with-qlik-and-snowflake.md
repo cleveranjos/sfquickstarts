@@ -195,35 +195,37 @@ Now you add a reusable transformation, then check how much you can trust the res
 
 ```sql
 SELECT
-    l.L_ORDERKEY                                  AS "OrderID",
-    l.L_LINENUMBER                                AS "LineNumber",
-    o.O_ORDERDATE                                 AS "OrderDate",
-    l.L_SHIPDATE                                  AS "ShippedDate",
-    c.C_NAME                                      AS "CompanyName",
-    cn.N_NAME                                     AS "Country",
-    cr.R_NAME                                     AS "Region",
-    p.P_NAME                                      AS "ProductName",
-    s.S_NAME                                      AS "SupplierName",
-    sn.N_NAME                                     AS "SupplierCountry",
-    ps.PS_SUPPLYCOST                              AS "SupplyCost",
-    l.L_QUANTITY                                  AS "Quantity",
-    l.L_EXTENDEDPRICE                             AS "ExtendedPrice",
-    l.L_DISCOUNT                                  AS "Discount",
-    l.L_EXTENDEDPRICE * (1 - l.L_DISCOUNT)        AS "NetSales"
-FROM ${lineitem} l
-JOIN ${orders}   o  ON o.O_ORDERKEY   = l.L_ORDERKEY
-JOIN ${customer} c  ON c.C_CUSTKEY    = o.O_CUSTKEY
-JOIN ${nation}   cn ON cn.N_NATIONKEY = c.C_NATIONKEY
-JOIN ${region}   cr ON cr.R_REGIONKEY = cn.N_REGIONKEY
-JOIN ${partsupp} ps ON ps.PS_PARTKEY  = l.L_PARTKEY
-                   AND ps.PS_SUPPKEY  = l.L_SUPPKEY
-JOIN ${part}     p  ON p.P_PARTKEY    = ps.PS_PARTKEY
-JOIN ${supplier} s  ON s.S_SUPPKEY    = ps.PS_SUPPKEY
-JOIN ${nation}   sn ON sn.N_NATIONKEY = s.S_NATIONKEY
+    o.O_ORDERKEY,
+    o.O_ORDERDATE,
+    o.O_ORDERSTATUS,
+    o.O_TOTALPRICE,
+    l.L_LINENUMBER,
+    l.L_QUANTITY,
+    l.L_EXTENDEDPRICE,
+    c.C_CUSTKEY,
+    c.C_NAME      AS CUSTOMER_NAME,
+    c.C_MKTSEGMENT,
+    c.C_ACCTBAL   AS CUSTOMER_ACCTBAL,
+    cn.N_NAME     AS CUSTOMER_NATION,
+    p.P_PARTKEY,
+    p.P_NAME      AS PART_NAME,
+    p.P_TYPE,
+    p.P_RETAILPRICE,
+    s.S_SUPPKEY,
+    s.S_NAME      AS SUPPLIER_NAME,
+    s.S_ACCTBAL   AS SUPPLIER_ACCTBAL,
+    sn.N_NAME     AS SUPPLIER_NATION
+FROM ${LINEITEM} l
+JOIN      ${ORDERS}   o  ON o.O_ORDERKEY   = l.L_ORDERKEY
+JOIN      ${CUSTOMER} c  ON c.C_CUSTKEY    = o.O_CUSTKEY
+LEFT JOIN ${NATION}   cn ON cn.N_NATIONKEY = c.C_NATIONKEY
+JOIN      ${PART}     p  ON p.P_PARTKEY    = l.L_PARTKEY
+JOIN      ${SUPPLIER} s  ON s.S_SUPPKEY    = l.L_SUPPKEY
+LEFT JOIN ${NATION}   sn ON sn.N_NATIONKEY = s.S_NATIONKEY
 ```
 <!-- OPEN ITEM: confirm the landed dataset names and column case for the TPC-H tables, so the ${...} placeholders and the column names resolve -->
 
-3. Set `OrderID` and `LineNumber` as the key, then save.
+3. Set `O_ORDERKEY` and `L_LINENUMBER` as the key, then save.
 
 4. Click **Prepare**, then **Run**. When the run completes, click **Project** to return to the canvas.
 <!-- SCREENSHOT: Transform run (assets/transform-run.png) -->
@@ -233,7 +235,7 @@ JOIN ${nation}   sn ON sn.N_NATIONKEY = s.S_NATIONKEY
 6. Open `ORDER_LINES` in the catalog and refresh its Trust Score. The score sums up the dataset's validity, completeness, and other quality dimensions. The agent will read this same score in the next section.
 <!-- SCREENSHOT: Trust Score (assets/trust-score.png) -->
 
-> **IMPORTANT:** Snowflake converts unquoted names to upper case. The columns here use mixed case, so keep the double quotes when you write your own SQL against these tables.
+> **IMPORTANT:** Snowflake converts unquoted names to upper case. The columns here are upper case, so you can write them without quotes in your own SQL against these tables.
 
 <!-- ------------------------ -->
 ## Package the Data as a Data Product
