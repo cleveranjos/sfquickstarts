@@ -143,11 +143,30 @@ In this step you create a pipeline project. Onboarding a source creates two task
 
 8. Keep the defaults, review the pipeline on the **Summary** page, and click **Create**. Qlik creates the Landing task and the Storage task.
 
-9. On the project canvas, click **...** on the Landing task and click **Prepare**. Preparing a task gets it ready to run. Qlik checks that the design is valid, creates or alters the physical tables and views in Snowflake to match it, generates the SQL code for the task, and creates or updates the catalog entries for its output datasets. See [Storing datasets](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Storage/generating-datasets.htm) in the Qlik Help for the full list. Follow the progress under **Preparation progress** at the bottom of the screen. When the status shows **Prepared**, click **Run**.
+9. On the project canvas, double-click the Landing task to open it (or use the `⋮` menu to **Open**), then click **Prepare** at the top of the task window.
+
+   ![Landing task menu with the Prepare option](assets/preparing.png)
+
+   Preparing a task gets it ready to run. Qlik:
+   - checks that the task design is valid
+   - creates or alters the physical tables and views in Snowflake to match the design
+   - generates the SQL code the task runs
+   - creates or updates the catalog entries for the task's output datasets
+
+   See [Storing datasets](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Storage/generating-datasets.htm) in the Qlik Help for the full list.
+
+   Follow the progress under **Preparation progress** at the bottom of the screen. When the status shows **Ready to run**, click **Run**.
 
    ![Landing task ready to run](assets/run-landing.png)
 
-10. Click **...** on the Storage task, click **Prepare**, then **Run** once it shows **Prepared**.
+10. Go back to the project canvas, double-click the Storage task to open it, then click **Prepare** at the top of the task window. When the status shows **Ready to run**, click **Run**.
+
+   The Storage task reads the data that the Landing task wrote to the landing area and turns it into ready-to-use datasets in Snowflake:
+   - It uses the same mode as the Landing task. Here that is full load followed by CDC, so it first loads the full copy and then applies each new batch of changes.
+   - It keeps the physical tables (current data, and the change records still to be applied) in an internal schema named after the task with `_internal` added. It exposes views on them in the task schema, which is the schema you query.
+   - With history turned on, it keeps type 2 change history, so you can see what a row looked like at an earlier point in time through the history views.
+ 
+   See [Storing datasets](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Storage/generating-datasets.htm) and [Dataset architecture in a cloud data warehouse](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Storage/dataset-tables.htm).
 
 ### Monitor the Full Load and the Changes
 
@@ -189,7 +208,7 @@ SHOW SCHEMAS IN DATABASE <your_database>;
 
 *About 5 minutes.*
 
-Now you add a reusable transformation that joins the source tables into one dataset. Qlik generates the SQL and runs it in Snowflake, so the data never leaves your warehouse.
+Now you add a transformation that joins the source tables into one dataset. Qlik generates the SQL and runs it in Snowflake, so the data never leaves your warehouse.
 
 A Transform task gives you three ways to define a transformation. You can combine them in the same task:
 
@@ -197,11 +216,11 @@ A Transform task gives you three ways to define a transformation. You can combin
 - **Transformation flows (visual).** A flow designer where you chain sources, processors (for example Join, Aggregate, Filter, Cleanse) and targets on a canvas. Qlik compiles each flow into a single SQL statement per target.
 - **SQL transformations (code).** A SQL `SELECT` query that defines the output dataset. It suits complex joins and calculated columns, and the SQL assistant can generate the query from a text prompt.
 
-Each output can be **Materialized** (tables and views) or **Non-materialized** (views that transform on the fly). Advanced transformations require a Qlik Talend Cloud Premium or Enterprise subscription.
+Each output can be **Materialized** (tables and views) or **Non-materialized** (views that transform on the fly). 
 
 In this lab you use a SQL transformation to join the six TPC-H tables into a single `ORDER_LINES` dataset. For more, see [Transforming data](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Transformation/Transformations.htm).
 
-1. On the project canvas, click **...** on the Storage task and select **Transform data**. Name the task `Transform_Sales` and click **Create**.
+1. On the project canvas, click **⋮** on the Storage task and select **Transform data**. Name the task `Transform_Sales` and click **Create**.
 
 2. Open the Transform task. On the **Source datasets** list, click **Select all (6)** so that all six datasets (`CUSTOMER`, `LINEITEM`, `NATION`, `ORDERS`, `PART` and `SUPPLIER`) are checked. Do this before you add the SQL transformation, because the query can only read the datasets you select here.
 
@@ -288,6 +307,8 @@ A data product groups trusted datasets from the same domain and packages them wi
    - **Datasets:** click **Add datasets**, select `ORDER_LINES` from your `Transform_Sales` task, and click **Confirm**.
    - **Documentation:** in **Read me**, add a line on how to use the data, for example `One row per order line. Use NET_SALES for revenue after discount.`
    - **Glossaries** and **API endpoints:** skip these pages.
+     - **Glossaries** attach business glossaries to the data product, so consumers see standard business definitions for its terms. See [Adding business glossaries to a data product](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/DataProducts/Adding-business-glossaries.htm).
+     - **API endpoints** expose selected datasets through OData-compliant APIs, so other tools can query and filter the data. They become active when the data product is activated on the marketplace. See [Consuming data products through APIs](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/DataProducts/Consuming-data-products-through-apis.htm).
    - **Key contacts:** click **Add** and add yourself.
 
    ![Edit data product dialog, Datasets page with ORDER_LINES added](assets/data-product-datasets.png)
@@ -371,10 +392,10 @@ Your instructor has already prepared both sides of the connection, so there is n
 
 ### Step 3: Ask Questions
 
-Click **New chat**. Click **+** in the prompt box and select the agent your instructor named, `QLIK_SALES_AGENT`. The agent's name appears in the prompt box. Try the prompts below in order. Expand **Used N tools** under each answer to see which Qlik MCP tools the agent called.
+Click **New chat**. Click **+** in the prompt box and select the agent your instructor created. The agent's name appears in the prompt box. Try the prompts below in order. Expand **Used N tools** under each answer to see which Qlik MCP tools the agent called.
 
 ![New chat with the Qlik agent selected in the prompt box](assets/cowork-select-agent.png)
-<!-- OPEN ITEM: the recording shows the agent as "Qlik MCP <tenant>". Confirm the final agent name shown to attendees. -->
+
 
 | Prompt | Qlik MCP tools you should see |
 |---|---|
