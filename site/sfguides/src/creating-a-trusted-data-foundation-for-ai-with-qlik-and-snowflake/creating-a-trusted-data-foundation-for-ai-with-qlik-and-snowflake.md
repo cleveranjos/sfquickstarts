@@ -106,7 +106,6 @@ Your instructor has already created both connections for you in your lab space: 
 3. Check that the list shows a **MySQL** connection and a **Snowflake Target** connection, then continue to the next section.
 
    ![Connections list with the MySQL and Snowflake Target connections](assets/connections-list.png)
-<!-- OPEN ITEM: the screenshot shows the tenant's current names (Snowflake_Target, MySQL); align them with VHOL_MySQL_Source and VHOL_Snowflake_Target, or retake the screenshot -->
 
 <!-- ------------------------ -->
 ## Land Data into Snowflake with Qlik Talend Cloud (CDC)
@@ -121,27 +120,27 @@ In this step you create a pipeline project. Onboarding a source creates two task
    - Name: `VHOL_Sales_<your initials>`
    - Space: your lab space
    - Use case: **Data pipeline**
-   - Data platform: **Snowflake**, connection `VHOL_Snowflake_Target`
+   - Data platform: **Snowflake**, connection `Snowflake_Target`
    - Click **Create**.
-<!-- SCREENSHOT: Create project (assets/create-project.png) -->
+![New project dialog with Snowflake as the data platform](assets/create-project.png)
 
 3. In the project, click **Create** > **Onboard data**. The onboarding wizard opens.
 
-4. On the **Name and Description** page, keep the default task name (or enter your own) and click **Next**.
+4. On the **General** page, keep the default task name (or enter your own) and click **Next**.
 
-5. On the **Source connection** page, select `VHOL_MySQL_Source` and click **Next**.
+5. On the **Select source connection** page, select `MySQL` and click **Next**.
 
-6. On the **Select data to load** page, select the `sales` schema and all 6 tables, then click **Next**.
+6. On the **Select datasets** page, select the `QTC_SRC` schema and keep **Tables (CDC supported)** checked. Click **Search**, select all 6 tables, click **Add selected datasets**, then click **Next**.
+![Select datasets page with the six tables selected](assets/onboard-data-wizard.png)
 <!-- OPEN ITEM: list the six table names from the final source -->
 
-7. On the **Settings** page, select **Change data capture (CDC)** as the update method.
+7. On the **Settings** page, select **Change data capture (CDC)** as the update method, then click **Next**.
+![Settings page with Change data capture selected](assets/onboard-settings-cdc.png)
 
-8. Keep the defaults on the remaining pages, and click **Finish** on the last page. Qlik creates the Landing task and the Storage task.
-<!-- OPEN ITEM: confirm which pages appear after Settings for the lab connections (Loading method, History, Replication scheduler, Preview) and whether any default needs changing -->
-<!-- SCREENSHOT: Onboard data wizard (assets/onboard-data-wizard.png) -->
+8. Keep the defaults, review the pipeline on the **Summary** page, and click **Create**. Qlik creates the Landing task and the Storage task.
 
 9. On the project canvas, open the menu on the Landing task and click **Prepare**. When it finishes, click **Run**.
-<!-- SCREENSHOT: Run landing (assets/run-landing.png) -->
+![Landing task ready to run](assets/run-landing.png)
 
 10. Open the menu on the Storage task, click **Prepare**, then **Run**.
 
@@ -152,7 +151,7 @@ Every data task has a monitor that shows its status and progress while it runs. 
 1. Open the Landing task. From the drop-down menu in the top left of the data task window, select **Monitor**.
 
 2. Open the **Full load** tab. It shows **Total datasets** and **Datasets in error**, and a bar chart that counts datasets by status: Queued, Loading, Completed, and Error. Click a segment to filter the datasets table. Wait until all 6 datasets show **Completed**, and check the **Records** column for each one.
-<!-- SCREENSHOT: Full load monitor (assets/full-load-monitor.png) -->
+![Full load tab with all six datasets completed](assets/full-load-monitor.png)
 
 3. When the full load is done, the task switches to CDC. Open the **Change processing** tab. The widgets at the top show:
    - **Total latency:** time from a change in the source until it is available in the landing area.
@@ -160,10 +159,9 @@ Every data task has a monitor that shows its status and progress while it runs. 
    - **Total incoming changes:** changes waiting to be processed.
    - **Total applied changes:** changes already applied, split into inserts, updates, and deletes.
 
-> **TIP:** A background job on the source database runs this statement every 2 minutes and reverts it 2 minutes later: `UPDATE sales.order_details SET Discount = 0.15 WHERE Quantity >= 100;` Keep the **Change processing** tab open. Within 2 minutes, the `order_details` row shows the **Updates** count go up and a new **Last processed** time, while its **State** stays at **Accumulating changes**.
+> **TIP:** A background job on the source database keeps inserting, updating, and deleting rows in the source tables while you work. Keep the **Change processing** tab open. Within a few minutes, the **Inserts**, **Updates**, and **Deletes** counts go up for the affected tables, such as `ORDERS`, `LINEITEM`, and `PART`, and each table shows a new **Last processed** time.
 
-<!-- SCREENSHOT: Change processing monitor (assets/change-processing-monitor.png) -->
-<!-- OPEN ITEM: capture screenshot after the first background update has been applied -->
+![Change processing tab showing applied inserts, updates and deletes](assets/change-processing-monitor.png)
 
 4. Open the **Info** tab. **Data is updated to** shows the time up to which source changes are available in the landing area.
 
@@ -202,6 +200,8 @@ SELECT
     l.L_LINENUMBER,
     l.L_QUANTITY,
     l.L_EXTENDEDPRICE,
+    l.L_DISCOUNT,
+    l.L_EXTENDEDPRICE * (1 - l.L_DISCOUNT) AS NET_SALES,
     c.C_CUSTKEY,
     c.C_NAME      AS CUSTOMER_NAME,
     c.C_MKTSEGMENT,
@@ -225,10 +225,14 @@ LEFT JOIN ${NATION}   sn ON sn.N_NATIONKEY = s.S_NATIONKEY
 ```
 <!-- OPEN ITEM: confirm the landed dataset names and column case for the TPC-H tables, so the ${...} placeholders and the column names resolve -->
 
-3. Set `O_ORDERKEY` and `L_LINENUMBER` as the key, then save.
+3. Open the **Metadata** tab, set `O_ORDERKEY` and `L_LINENUMBER` as the key (or use **Suggest without validation**), then click **Save and close**.
+![Metadata tab with the two key columns selected](assets/transform-keys.png)
+
+   Open the task **Settings**, choose **Materialized (Tables and Views)**, make sure **Publish to catalog** is checked, and click **OK**.
+![Transform settings with materialization and catalog publishing](assets/transform-settings.png)
 
 4. Click **Prepare**, then **Run**. When the run completes, click **Project** to return to the canvas.
-<!-- SCREENSHOT: Transform run (assets/transform-run.png) -->
+![Transform task ready to prepare](assets/transform-run.png)
 
 5. Select the Transform task and open the **Details** panel at the bottom of the screen. Select `ORDER_LINES` and open the **Data** tab to preview rows.
 
@@ -258,7 +262,7 @@ A data product groups trusted datasets from the same domain and packages them wi
 3. The data product is empty for now. Click **Edit**. Use **Next** and **Previous** to move through the configuration pages:
    - **General:** keep the values you entered.
    - **Datasets:** click **Add datasets**, select `ORDER_LINES` from your `Transform_Sales` task, and click **Confirm**.
-   - **Documentation:** in **Read me**, add a line on how to use the data, for example `One row per order line. Use NetSales for revenue after discount.` Under **Key contact**, click **Add** and add yourself.
+   - **Documentation:** in **Read me**, add a line on how to use the data, for example `One row per order line. Use NET_SALES for revenue after discount.` Under **Key contact**, click **Add** and add yourself.
    - **Glossaries:** skip this page.
 
 4. Click **Save**.
@@ -308,7 +312,7 @@ Select the `QLIK_SALES_AGENT` agent and try these prompts in order. Open the age
 | What columns does ORDER_LINES have? | `qlik_get_dataset_schema` |
 | Can I trust this data? | `qlik_get_dataset_trust_score` |
 | How fresh is it? | `qlik_get_dataset_freshness` |
-| Show me 10 sample rows with the highest NetSales. | `qlik_get_dataset_sample` |
+| Show me 10 sample rows with the highest NET_SALES. | `qlik_get_dataset_sample` |
 | (Optional) Where does the ORDER_LINES data come from? | `qlik_get_lineage` |
 
 <!-- SCREENSHOT: CoWork answer (assets/cowork-answer.png) -->
@@ -329,7 +333,7 @@ So far the agent has read from Qlik. The Qlik MCP server also has tools that bui
 ```text
 Create a Qlik analytics app called "VHOL Sales Dashboard <your initials>" in my space <your space>.
 Load the ORDER_LINES dataset from my VHOL Sales data product.
-Create master measures Net Sales = Sum(NetSales) and Orders = Count(DISTINCT OrderID).
+Create master measures Net Sales = Sum(NET_SALES) and Orders = Count(DISTINCT OrderID).
 Then add a sheet called "Sales Overview" with:
 - KPIs for Net Sales and Orders
 - a bar chart of Net Sales by Country
@@ -413,7 +417,7 @@ Before you start, the source database must be ready for CDC: binary logging turn
    - **Cloud provider:** **None** for a self-managed database, or **Amazon Aurora**, **Amazon RDS**, **Google Cloud** or **Microsoft Azure** for a managed one.
    - **Server** and **Port:** from your instructor. The default port is `3306`.
    - **User name** and **Password:** the read-only database user from your instructor.
-   - **Name:** `VHOL_MySQL_Source`
+   - **Name:** `MySQL`
 5. Click **Test connection**, then **Create**.
 
    ![MySQL source connection form](assets/mysql-connection.png)
@@ -436,7 +440,7 @@ Before you start, the Snowflake user must be set up for key-pair authentication,
    - **Default Warehouse:** the warehouse from your instructor
    - **Database name:** click **Load databases** and select your database, or select **Enter database name manually** and type it
    - **Additional connection properties:** add `role` with the role from your instructor under both **ODBC properties** and **JDBC properties**. The form has no separate role field.
-   - **Name:** `VHOL_Snowflake_Target`
+   - **Name:** `Snowflake_Target`
 4. Click **Test connection**, then **Create**.
 
    ![Snowflake target connection form with key-pair authentication](assets/snowflake-connection.png)
