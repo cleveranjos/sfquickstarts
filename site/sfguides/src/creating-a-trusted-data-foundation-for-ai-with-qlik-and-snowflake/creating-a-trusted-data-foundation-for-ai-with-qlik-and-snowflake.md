@@ -130,6 +130,10 @@ In this step you create a pipeline project. Onboarding a source creates two task
 
 5. On the **Select source connection** page, select `MySQL` and click **Next**.
 
+   ![Select source connection page with the MySQL connection](assets/onboard-select-connection.png)
+
+   > **TIP:** If the `MySQL` connection is not listed, open the **Spaces** filter and unselect any space that is checked. The list then shows the connections from all spaces you can access.
+
 6. On the **Select datasets** page, select the `QTC_SRC` schema and keep **Tables (CDC supported)** checked. Click **Search**, select all 6 tables, click **Add selected datasets**, then click **Next**.
 ![Select datasets page with the six tables selected](assets/onboard-data-wizard.png)
 <!-- OPEN ITEM: list the six table names from the final source -->
@@ -139,10 +143,10 @@ In this step you create a pipeline project. Onboarding a source creates two task
 
 8. Keep the defaults, review the pipeline on the **Summary** page, and click **Create**. Qlik creates the Landing task and the Storage task.
 
-9. On the project canvas, open the menu on the Landing task and click **Prepare**. When it finishes, click **Run**.
+9. On the project canvas, open the menu on the Landing task and click **Prepare**. Preparing a task gets it ready to run. Qlik checks that the design is valid, creates or alters the physical tables and views in Snowflake to match it, generates the SQL code for the task, and creates or updates the catalog entries for its output datasets. Follow the progress under **Preparation progress** at the bottom of the screen. When the status shows **Prepared**, click **Run**. See [Storing datasets](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Storage/generating-datasets.htm) in the Qlik Help for the full list.
 ![Landing task ready to run](assets/run-landing.png)
 
-10. Open the menu on the Storage task, click **Prepare**, then **Run**.
+10. Open the menu on the Storage task, click **Prepare**, then **Run** once it shows **Prepared**.
 
 ### Monitor the Full Load and the Changes
 
@@ -189,7 +193,11 @@ Now you add a reusable transformation, then check how much you can trust the res
 1. On the project canvas, select the Storage task, then click **Create** > **Transform data**. Name the task `Transform_Sales` and click **Create**.
 <!-- OPEN ITEM: verify menu path for adding a Transform task from Storage -->
 
-2. Add a SQL transformation named `ORDER_LINES` and paste this query. The `${...}` placeholders refer to pipeline datasets, so the code does not hard-code Snowflake table names.
+2. Open the Transform task. On the **Source datasets** list, click **Select all (6)** so that all six datasets (`CUSTOMER`, `LINEITEM`, `NATION`, `ORDERS`, `PART` and `SUPPLIER`) are checked. Do this before you add the SQL transformation, because the query can only read the datasets you select here.
+
+   ![Source datasets list with Select all and the Add SQL transformation option](assets/transform-select-sources.png)
+
+   Then click **Add SQL transformation**, name it `ORDER_LINES`, click **Add**, and paste this query. The `${...}` placeholders refer to pipeline datasets, so the code does not hard-code Snowflake table names.
 
 ```sql
 SELECT
@@ -225,18 +233,25 @@ LEFT JOIN ${NATION}   sn ON sn.N_NATIONKEY = s.S_NATIONKEY
 ```
 <!-- OPEN ITEM: confirm the landed dataset names and column case for the TPC-H tables, so the ${...} placeholders and the column names resolve -->
 
-3. Open the **Metadata** tab, set `O_ORDERKEY` and `L_LINENUMBER` as the key (or use **Suggest without validation**), then click **Save and close**.
-![Metadata tab with the two key columns selected](assets/transform-keys.png)
+3. Click **Run query** to check the SQL. A valid query shows **Valid SQL transformation** at the top of the editor. If you see an error, check that all six source datasets are selected.
 
-   Open the task **Settings**, choose **Materialized (Tables and Views)**, make sure **Publish to catalog** is checked, and click **OK**.
-![Transform settings with materialization and catalog publishing](assets/transform-settings.png)
+   ![SQL editor with the Run query button](assets/transform-run-query.png)
 
-4. Click **Prepare**, then **Run**. When the run completes, click **Project** to return to the canvas.
-![Transform task ready to prepare](assets/transform-run.png)
+4. Open the **Metadata** tab, set `O_ORDERKEY` and `L_LINENUMBER` as the key (or use **Suggest without validation**), then click **Save and close**.
+   ![Metadata tab with the two key columns selected](assets/transform-keys.png)
 
-5. Select the Transform task and open the **Details** panel at the bottom of the screen. Select `ORDER_LINES` and open the **Data** tab to preview rows.
+5. Open the task **Settings** and choose **Materialized (Tables and Views)**. Make sure **Publish to catalog** is checked, then click **OK**.
+   ![Transform settings with materialization and catalog publishing](assets/transform-settings.png)
 
-6. Open `ORDER_LINES` in the catalog and refresh its Trust Score. The score sums up the dataset's validity, completeness, and other quality dimensions. The agent will read this same score in the next section.
+   - **Materialized (Tables and Views)** means the Transform task creates physical tables and fills them each time the task runs. The other choice, **Non-materialized (Views only)**, creates plain views that run the transformation on the fly and leaves nothing to run. This setting belongs to the Qlik task and is not the same thing as a Snowflake materialized view, which Snowflake refreshes in the background. Here Qlik writes the tables and reloads them. See [Transforming data](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Transformation/Transformations.htm).
+   - **Publish to catalog** publishes the output dataset to the Qlik catalog the next time you prepare the task. Keep it checked: the data product, the Trust Score and the quality rules you add later all work on catalog datasets, so an unpublished `ORDER_LINES` would not show up there. See [Data pipeline project settings](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataIntegration/Introduction/Data-project-settings.htm).
+
+6. Click **Prepare**, then **Run**. When the run completes, click **Project** to return to the canvas.
+   ![Transform task ready to prepare](assets/transform-run.png)
+
+7. Select the Transform task and open the **Details** panel at the bottom of the screen. Select `ORDER_LINES` and open the **Data** tab to preview rows.
+
+8. Open `ORDER_LINES` in the catalog and refresh its Trust Score. The score sums up the dataset's validity, completeness, and other quality dimensions. The agent will read this same score in the next section.
 <!-- SCREENSHOT: Trust Score (assets/trust-score.png) -->
 
 > **IMPORTANT:** Snowflake converts unquoted names to upper case. The columns here are upper case, so you can write them without quotes in your own SQL against these tables.
