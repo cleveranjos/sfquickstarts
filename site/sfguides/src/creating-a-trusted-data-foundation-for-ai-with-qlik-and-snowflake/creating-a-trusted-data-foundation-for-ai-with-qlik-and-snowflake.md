@@ -95,10 +95,11 @@ SHOW GRANTS TO ROLE <your_role>;
 *About 5 minutes.*
 
 1. Log in to your Qlik Cloud tenant. If you are in the Analytics home page, open the launcher menu (the grid icon) and select **Data Integration** > **Home**.
-<!-- SCREENSHOT: Qlik Data Integration home (assets/qlik-di-home.png) -->
+   ![Qlik Talend Data Integration home](assets/qlik-di-home.png)
 
-2. Select **Connections**, then **Create connection**. Choose the data space your instructor assigned to you, or create one named `VHOL_<your initials>`.
+2. Select **Connections**, then **Create new** > **Connection**. Choose the data space your instructor assigned to you, or create one named `VHOL_<your initials>`.
 <!-- OPEN ITEM: confirm space naming convention used by the lab platform -->
+   ![Create connection dialog with the space picker](assets/create-connection.png)
 
 3. Create the **source** connection:
    - Connector: **MySQL**
